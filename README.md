@@ -8,7 +8,7 @@ These questions come from two projects for the *Modelación Matemática* course.
 
 | Microjet actuator | Viscous Burgers equation | Composite plate |
 |:---:|:---:|:---:|
-| ![Velocity versus displacement during a diaphragm pulse](figures/ode/microjet/phase-displacement-velocity.png) | ![Numerical velocity surface over position and time at viscosity 0.04](figures/pde/burgers/nu-0.04/numerical-3d.png) | ![Temperature field across a brass–copper plate after 1,000 seconds](figures/pde/heat-conduction/nonlinear/comparison/brass-copper-1000s-temperature.png) |
+| ![Diaphragm displacement over time under the same pulse, with nonlinear stiffness and damping scaled by 0×, 1×, 10× and 100×](figures/ode/microjet/nonlinear-response.png) | ![Numerical velocity surface over position and time at viscosity 0.04](figures/pde/burgers/nu-0.04/numerical-3d.png) | ![Temperature field across a brass–copper plate after 1,000 seconds](figures/pde/heat-conduction/nonlinear/comparison/brass-copper-1000s-temperature.png) |
 | [Mechanical response](#case-1-microjet-actuator) | [Advection and diffusion](#case-1-viscous-burgers-equation) | [Heat transfer across an interface](#23-composite-plate-with-convection-and-radiation) |
 
 [Overview](#overview) · [ODEs](#ordinary-differential-equations) · [PDEs](#partial-differential-equations) · [Rust](#additional-examples) · [Run the models](#installation--usage) · [Legacy reports](#academic-reports-legacy) · [Authors](#authors--contributions)
@@ -56,7 +56,7 @@ Q=\frac{wh^3}{12\mu L}(p-p_{\mathrm{ext}}).
 \end{aligned}
 ```
 
-At fixed pressure difference, doubling the slot gap $h$ increases flow eightfold. The baseline run starts at rest at atmospheric pressure. A pulse begins at 1 s, and RK4 with $\Delta t=10^{-5}$ s predicts **32.64 mm of travel at 1.593 s**. Multiplying both nonlinear coefficients by 100 reduces peak travel to about a quarter of its baseline value.
+At fixed pressure difference, doubling the slot gap $h$ increases flow eightfold. The [full phase portrait](figures/ode/microjet/phase-displacement-velocity.png) includes the diaphragm settling under gravity before the pulse begins at 1 s. RK4 with $\Delta t=10^{-5}$ s predicts a **peak displacement of 32.64 mm at 1.593 s**.
 
 | Multiplier applied to $k_2$ and $c_2$ | 0 | 1 | 10 | 100 |
 |---|---:|---:|---:|---:|
