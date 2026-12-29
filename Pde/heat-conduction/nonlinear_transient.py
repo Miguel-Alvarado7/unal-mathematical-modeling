@@ -80,6 +80,8 @@ def assemble_L_K(nx, ny, dx, dy, kappa, delta, bc_funcs, params): # Construccion
                 elif bc_type == 'Neumann':
                     g = bc_val
                     K_const[p] += delta * (k_w * g / dx)
+                if bc_type != 'Dirichlet':
+                    k_w = 0.0
 
             # Este
             if i < nx - 1:
@@ -97,6 +99,8 @@ def assemble_L_K(nx, ny, dx, dy, kappa, delta, bc_funcs, params): # Construccion
                     # --- CORRECCIÓN (Error 3): Signo corregido a -= ---
                     # (Un qflux negativo (entrante) se vuelve positivo)
                     K_const[p] -= delta * (qflux / dx)
+                if bc_type != 'Dirichlet':
+                    k_e = 0.0
 
             # Sur
             if j > 0:
@@ -108,6 +112,8 @@ def assemble_L_K(nx, ny, dx, dy, kappa, delta, bc_funcs, params): # Construccion
                 elif bc_type == 'Neumann':
                     g = bc_val
                     K_const[p] += delta * (k_s * g / dy)
+                if bc_type != 'Dirichlet':
+                    k_s = 0.0
 
             # Norte
             if j < ny - 1:
@@ -119,8 +125,10 @@ def assemble_L_K(nx, ny, dx, dy, kappa, delta, bc_funcs, params): # Construccion
                 elif bc_type == 'Neumann':
                     g = bc_val
                     K_const[p] += delta * (k_n * g / dy)
+                if bc_type != 'Dirichlet':
+                    k_n = 0.0
 
-            # diagonal
+            # No hay vecino exterior en los bordes con flujo o intercambio prescrito.
             L[p, p] += -delta * (k_e + k_w) / dx ** 2 - delta * (k_n + k_s) / dy ** 2
 
     return L, K_const
@@ -211,8 +219,9 @@ def solve_time_dependent(params): # Funcion principal que resuelve el esquema
     Mvec = (rho * Cp * delta).ravel()
 
     
-    hc_vec = np.zeros(N)
-    eps_vec = np.zeros(N)
+    # Dos caras de la placa (ec. 32), más los cantos expuestos al ambiente.
+    hc_vec = np.full(N, 2.0 * hc)
+    eps_vec = np.full(N, 2.0 * eps)
 
     # Frontera x=0 (Izquierda)
     for j in range(ny):
@@ -220,8 +229,8 @@ def solve_time_dependent(params): # Funcion principal que resuelve el esquema
 
         if key in bc_funcs and bc_funcs[key][0] == 'Convection':
             p = idx(0, j, nx)
-            hc_vec[p] = hc
-            eps_vec[p] = eps  # Asumiendo que también hay radiación
+            hc_vec[p] += hc * delta / dx
+            eps_vec[p] += eps * delta / dx
 
     # Frontera y=0 (Abajo)
     for i in range(nx):
@@ -229,8 +238,8 @@ def solve_time_dependent(params): # Funcion principal que resuelve el esquema
         if key in bc_funcs and bc_funcs[key][0] == 'Convection':
             p = idx(i, 0, nx)
 
-            hc_vec[p] = hc
-            eps_vec[p] = eps # Asumiendo que también hay radiación
+            hc_vec[p] += hc * delta / dy
+            eps_vec[p] += eps * delta / dy
 
     # Identificar nodos Dirichlet (solo en la frontera superior y=1 para x<=0.5)
     dir_nodes = []
@@ -294,19 +303,17 @@ def solve_time_dependent(params): # Funcion principal que resuelve el esquema
         # Método de congelación: evaluar términos no lineales en T^n
         diag_Mdt = Mvec / dt
         
-        # --- CORRECCIÓN 1 (Error 1): Usar máscaras (vectores) ---
-        # Términos de convección/radiación usando T^n (SÓLO en fronteras)
+        # Pérdidas por convección y radiación en el instante n
         Q = hc_vec * (Tn_vec - Tinf) + eps_vec * sigma * (Tn_vec ** 4 - Tinf ** 4)
         
         # Construir sistema lineal
         rad_coeff = eps_vec * sigma * (Tn_vec ** 3)  # coeficiente congelado (vector)
         conv_coeff = hc_vec                          # (vector)
-        A = np.diag(diag_Mdt) - 0.5 * L_K + np.diag(conv_coeff + rad_coeff)
+        A = np.diag(diag_Mdt) - 0.5 * L_K + 0.5 * np.diag(conv_coeff + rad_coeff)
         
-        # RHS
-        RHS = diag_Mdt * Tn_vec + 0.5 * (L_K.dot(Tn_vec) + K_const) - Q
-        RHS += (hc_vec * Tinf + eps_vec * sigma * Tinf ** 4) # Usar vectores
-        # --- FIN DE LA CORRECCIÓN 1 ---
+        # Crank-Nicolson: el flujo constante aporta lo mismo en n y n+1.
+        RHS = diag_Mdt * Tn_vec + 0.5 * (L_K.dot(Tn_vec) - Q) + K_const
+        RHS += 0.5 * (hc_vec * Tinf + eps_vec * sigma * Tinf ** 4)
         
         # Aplicar Dirichlet y resolver
         apply_dirichlet_rows(A, RHS, dir_nodes, dir_values)
@@ -443,14 +450,14 @@ def main():
         'Cp2': 904.0,
         'k2': 222.0,
         'hc': 200.0,
-        'eps': 100,
+        'eps': 1.0,  # 100 % de emisividad
         'sigma': 5.67e-8,
         'Tinf': 300.0,
         'T0': 300.0,
         'T_top_left': 350,
         # tiempo
-        'dt': 1.0,  
-        't_final': 10000,
+        'dt': 0.01,  
+        't_final': 1,
         'max_iter': 20,
         'tol': 1e-6,
         'save_every': 10, 
