@@ -95,7 +95,7 @@ u_t+u\,u_x=\nu u_{xx},\qquad 0\le x\le 1,\quad 0.1\le t\le 0.5.
 The [notebook](Pde/burgers_equation.ipynb) uses `u_analitica` for the initial profile and both boundaries. Crank–Nicolson uses centered differences and freezes the advecting velocity at step $n$:
 
 ```math
-\mathcal L_n=\nu D_{xx}-\operatorname{diag}(u^n)D_x,
+\mathcal L_n=\nu D_{xx}-\mathrm{diag}(u^n)D_x,
 \qquad
 \left(I-\frac{\Delta t}{2}\mathcal L_n\right)u^{n+1}
 =\left(I+\frac{\Delta t}{2}\mathcal L_n\right)u^n+b^n.
@@ -123,7 +123,7 @@ To isolate time resolution, compare [Δt = 0.1 s](figures/pde/burgers/nu-0.1/dt-
 SciPy normalizes `erf` differently from the report. With $a=\sqrt{\pi}/2$, $z=x/\sqrt{4\nu t}$ and $M=1$, the notebook evaluates
 
 ```math
-D=\frac{2}{e^{M/(2\nu)}-1}+a\left[1-a\operatorname{erf}(z)\right],
+D=\frac{2}{e^{M/(2\nu)}-1}+a\left[1-a\mathrm{erf}(z)\right],
 \qquad
 u_{\mathrm{ref}}=\sqrt{\frac{4\nu}{\pi t}}\,\frac{e^{-z^2}}{D}.
 ```
